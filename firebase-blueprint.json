@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User workspace preferences and usage tracking for LEGEND AI STUDIO.",
+      "type": "object",
+      "properties": {
+        "uid": {"type": "string", "minLength": 1, "maxLength": 128},
+        "displayName": {"type": "string", "minLength": 1, "maxLength": 80},
+        "language": {"type": "string", "enum": ["auto", "en", "ur", "roman-ur"]},
+        "plan": {"type": "string", "enum": ["free"]},
+        "dailyAiRequests": {"type": "number"},
+        "lastQuotaDate": {"type": "string", "maxLength": 20},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["uid", "displayName", "language", "plan", "dailyAiRequests", "lastQuotaDate", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for the user.",
+      "type": "object",
+      "properties": {
+        "uid": {"type": "string", "minLength": 1, "maxLength": 128},
+        "email": {"type": "string", "maxLength": 254},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Metadata for a ChatGPT-style conversation belonging to a user.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128},
+        "ownerId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "title": {"type": "string", "minLength": 1, "maxLength": 160},
+        "language": {"type": "string", "enum": ["auto", "en", "ur", "roman-ur"]},
+        "model": {"type": "string", "maxLength": 100},
+        "messageCount": {"type": "number"},
+        "lastMessagePreview": {"type": "string", "maxLength": 240},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "title", "language", "model", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a user's conversation.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128},
+        "ownerId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "chatId": {"type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128},
+        "role": {"type": "string", "enum": ["user", "assistant"]},
+        "content": {"type": "string", "maxLength": 32000},
+        "model": {"type": "string", "maxLength": 100},
+        "language": {"type": "string", "enum": ["auto", "en", "ur", "roman-ur"]},
+        "attachmentName": {"type": "string", "maxLength": 180},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "chatId", "role", "content", "createdAt"]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Saved video editing project timeline and settings.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128},
+        "ownerId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "name": {"type": "string", "minLength": 1, "maxLength": 140},
+        "aspectRatio": {"type": "string", "enum": ["16:9", "9:16", "1:1", "4:5", "21:9"]},
+        "fps": {"type": "number"},
+        "resolution": {"type": "string", "enum": ["720p", "1080p", "1440p", "4k"]},
+        "duration": {"type": "number"},
+        "tracks": {"type": "array"},
+        "clips": {"type": "array"},
+        "mediaRefs": {"type": "array"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "name", "aspectRatio", "fps", "resolution", "tracks", "clips", "createdAt", "updatedAt"]
+    },
+    "SavedImageRecord": {
+      "title": "SavedImageRecord",
+      "description": "Saved AI image analysis or generated image record.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128},
+        "ownerId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "title": {"type": "string", "minLength": 1, "maxLength": 140},
+        "prompt": {"type": "string", "maxLength": 2000},
+        "kind": {"type": "string", "enum": ["analysis", "generated", "enhanced"]},
+        "analysisText": {"type": "string", "maxLength": 12000},
+        "imageDataUrl": {"type": "string", "maxLength": 350000},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "title", "kind", "createdAt"]
+    },
+    "ActivityEntry": {
+      "title": "ActivityEntry",
+      "description": "Recent platform history entry for a user.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128},
+        "ownerId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "section": {"type": "string", "maxLength": 60},
+        "title": {"type": "string", "maxLength": 160},
+        "summary": {"type": "string", "maxLength": 400},
+        "createdAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "section", "title", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {"$ref": "#/entities/UserProfile"},
+      "description": "Per-user workspace preferences and free-tier daily quota tracking."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": {"$ref": "#/entities/UserPrivateInfo"},
+      "description": "Isolated PII storage for user email."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": {"$ref": "#/entities/ChatThread"},
+      "description": "User's private AI Chat conversation metadata."
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": {"$ref": "#/entities/ChatMessage"},
+      "description": "Messages belonging to a user's AI Chat conversation."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": {"$ref": "#/entities/StudioProject"},
+      "description": "User's saved video editor timeline projects."
+    },
+    "/users/{userId}/savedImages/{imageId}": {
+      "schema": {"$ref": "#/entities/SavedImageRecord"},
+      "description": "User's saved AI image understandings and generated images."
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": {"$ref": "#/entities/ActivityEntry"},
+      "description": "Recent activity history across chat, image, and video workspaces."
+    }
+  }
+}

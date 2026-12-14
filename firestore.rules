@@ -1,0 +1,229 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'language', 'plan', 'dailyAiRequests', 'lastQuotaDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'language', 'plan', 'dailyAiRequests', 'lastQuotaDate', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.language in ['auto', 'en', 'ur', 'roman-ur']
+        && data.plan == 'free'
+        && data.dailyAiRequests is number && data.dailyAiRequests >= 0 && data.dailyAiRequests <= 500
+        && data.lastQuotaDate is string && data.lastQuotaDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatThread(data, userId, chatId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'language', 'model', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'language', 'model', 'messageCount', 'lastMessagePreview', 'starred', 'createdAt', 'updatedAt'])
+        && data.id == chatId
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.language in ['auto', 'en', 'ur', 'roman-ur']
+        && data.model is string && data.model.size() <= 100
+        && data.messageCount is number && data.messageCount >= 0 && data.messageCount <= 10000
+        && (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240))
+        && (!('starred' in data) || data.starred is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId, chatId, messageId) {
+      return data.keys().hasAll(['id', 'ownerId', 'chatId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'chatId', 'role', 'content', 'model', 'language', 'attachmentName', 'createdAt'])
+        && data.id == messageId
+        && data.ownerId == userId
+        && data.chatId == chatId
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() <= 32000
+        && (!('model' in data) || (data.model is string && data.model.size() <= 100))
+        && (!('language' in data) || data.language in ['auto', 'en', 'ur', 'roman-ur'])
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 180))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStudioProject(data, userId, projectId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'aspectRatio', 'fps', 'resolution', 'tracks', 'clips', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'aspectRatio', 'fps', 'resolution', 'duration', 'tracks', 'clips', 'mediaRefs', 'createdAt', 'updatedAt'])
+        && data.id == projectId
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.aspectRatio in ['16:9', '9:16', '1:1', '4:5', '21:9']
+        && data.fps in [24, 30, 60]
+        && data.resolution in ['720p', '1080p', '1440p', '4k']
+        && (!('duration' in data) || (data.duration is number && data.duration >= 0 && data.duration <= 86400))
+        && data.tracks is list && data.tracks.size() <= 20
+        && data.clips is list && data.clips.size() <= 200
+        && (!('mediaRefs' in data) || (data.mediaRefs is list && data.mediaRefs.size() <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedImage(data, userId, imageId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'kind', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'prompt', 'kind', 'analysisText', 'imageDataUrl', 'createdAt'])
+        && data.id == imageId
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.kind in ['analysis', 'generated', 'enhanced']
+        && (!('prompt' in data) || (data.prompt is string && data.prompt.size() <= 2000))
+        && (!('analysisText' in data) || (data.analysisText is string && data.analysisText.size() <= 12000))
+        && (!('imageDataUrl' in data) || (data.imageDataUrl is string && data.imageDataUrl.size() <= 350000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityEntry(data, userId, activityId) {
+      return data.keys().hasAll(['id', 'ownerId', 'section', 'title', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'section', 'title', 'summary', 'createdAt'])
+        && data.id == activityId
+        && data.ownerId == userId
+        && data.section is string && data.section.size() >= 1 && data.section.size() <= 60
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 400))
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'dailyAiRequests', 'lastQuotaDate', 'updatedAt']);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(docId);
+        allow list: if false;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'info'
+          && isValidPrivateInfo(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'info'
+          && isValidPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /chats/{chatId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(chatId);
+        allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(chatId)
+          && isValidChatThread(incoming(), userId, chatId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(chatId)
+          && isValidChatThread(incoming(), userId, chatId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'language', 'model', 'messageCount', 'lastMessagePreview', 'starred', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(chatId);
+
+        match /messages/{messageId} {
+          allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(chatId) && isValidId(messageId);
+          allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(chatId)
+            && resource.data.ownerId == request.auth.uid;
+          allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(chatId) && isValidId(messageId)
+            && exists(/databases/$(database)/documents/users/$(userId)/chats/$(chatId))
+            && isValidChatMessage(incoming(), userId, chatId, messageId)
+            && incoming().createdAt == request.time;
+          allow update: if false;
+          allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(chatId) && isValidId(messageId);
+        }
+      }
+
+      match /projects/{projectId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(projectId);
+        allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(projectId)
+          && isValidStudioProject(incoming(), userId, projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(projectId)
+          && isValidStudioProject(incoming(), userId, projectId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'aspectRatio', 'fps', 'resolution', 'duration', 'tracks', 'clips', 'mediaRefs', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+
+      match /savedImages/{imageId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(imageId);
+        allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(imageId)
+          && isValidSavedImage(incoming(), userId, imageId)
+          && incoming().createdAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(imageId)
+          && isValidSavedImage(incoming(), userId, imageId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(imageId);
+      }
+
+      match /activity/{activityId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(activityId);
+        allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(activityId)
+          && isValidActivityEntry(incoming(), userId, activityId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(activityId);
+      }
+    }
+  }
+}
