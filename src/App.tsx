@@ -538,6 +538,7 @@ export default function App() {
             userDisplayName={guestDisplayName}
             onOpenAuth={() => setAuthModalOpen(true)}
             onOpenSettings={() => setActiveSection('settings')}
+            onNavigate={setActiveSection}
             onOpenAutoVideoEditor={(instr) => {
               setAutoEditInitialInstruction(instr);
               setActiveSection('ai-auto-edit');
