@@ -25,6 +25,7 @@ import {
   AiChatMessage,
   ChatLanguage,
   ChatThread,
+  PlatformSection,
 } from '../types/editor';
 import {
   autoEditVideoOnBackend,
@@ -53,6 +54,7 @@ interface AiChatWorkspaceProps {
   onOpenAuth: () => void;
   onOpenSettings: () => void;
   onOpenAutoVideoEditor: (instruction?: string) => void;
+  onNavigate: (section: PlatformSection) => void;
 }
 
 const STARTER_PROMPTS: Array<{label: string; lang: ChatLanguage; text: string}> = [
@@ -114,7 +116,8 @@ export const AiChatWorkspace: React.FC<AiChatWorkspaceProps> = ({
   userDisplayName,
   onOpenAuth,
   onOpenSettings,
-  onOpenAutoVideoEditor,
+onOpenAutoVideoEditor,
+onNavigate,
 }) => {
   const {showToast} = useToast();
   const [sidebarOpen, setSidebarOpen] = useState(true);
