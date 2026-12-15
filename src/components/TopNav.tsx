@@ -222,6 +222,14 @@ export const TopNav: React.FC<TopNavProps> = ({
               {label}
             </button>
           ))}
+          <a
+  href="https://rainbowsocial.live/"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="text-xs font-medium text-[#38BDF8] hover:text-white transition-colors whitespace-nowrap"
+>
+  Visit RainboSocial ↗
+</a>
         </nav>
       )}
 
