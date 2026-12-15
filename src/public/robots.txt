@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://legend-ai-studio-frontend-qi2f.vercel.app/sitemap.xml
