@@ -1,3 +1,4 @@
+import legendLogo from '../assets/images/legend-logo.png';
 import React, {useState} from 'react';
 import {
   Check,
@@ -81,35 +82,17 @@ export const TopNav: React.FC<TopNavProps> = ({
     <header className="h-14 bg-[#111827] border-b border-white/[0.08] px-4 flex items-center justify-between gap-8 shrink-0 z-30">
       {/* Zone 1: Brand Wordmark (+ Project Title in Manual Editor) */}
       <div className="flex items-center gap-3 min-w-0">
-        <button
-          type="button"
-          onClick={() => onNavigate('dashboard')}
-          className="flex items-center gap-2.5 shrink-0 text-left focus:outline-none"
-        >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 32 32"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect width="32" height="32" rx="8" fill="#172033" />
-            <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="rgba(255,255,255,0.12)" />
-            <path
-              d="M9 8.5V23.5H15.5"
-              stroke="#6366F1"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path d="M17.5 11.5L24 16L17.5 20.5V11.5Z" fill="#38BDF8" />
-          </svg>
-          <span className="text-sm font-bold tracking-tight text-white whitespace-nowrap">
-            LEGEND AI STUDIO
-          </span>
-        </button>
+      <button
+  type="button"
+  onClick={() => onNavigate('dashboard')}
+  className="flex items-center shrink-0 text-left focus:outline-none"
+>
+  <img
+    src="/src/assets/images/legend-logo.png"
+    alt="LEGEND AI"
+    className="h-12 w-auto max-w-[200px] object-contain"
+  />
+</button>
 
         {inEditor && (
           <>
